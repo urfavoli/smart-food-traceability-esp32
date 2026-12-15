@@ -1,0 +1,174 @@
+{
+  "info": {
+    "name": "Smart Food Traceability — Sujet 08",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "token", "value": "" },
+    { "key": "userToken", "value": "" },
+    { "key": "batchId", "value": "" },
+    { "key": "deviceId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login Admin",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"email\":\"admin@uae.ac.ma\",\"password\":\"Admin@2026!\"}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Login User",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"email\":\"operateur@uae.ac.ma\",\"password\":\"User@2026!\"}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Get Me",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users (Admin)",
+      "item": [
+        {
+          "name": "List Users",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/users"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Devices & MQTT Command",
+      "item": [
+        {
+          "name": "List Devices",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/devices"
+          }
+        },
+        {
+          "name": "Send Alert LED Command",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"state\":true,\"reason\":\"TEST_POSTMAN\"}" },
+            "url": "{{baseUrl}}/devices/{{deviceId}}/command"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Batches & Steps & Recall",
+      "item": [
+        {
+          "name": "List Batches",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/batches"
+          }
+        },
+        {
+          "name": "Add Traceability Step",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"stepName\":\"Contrôle Expédition\",\"zoneId\":\"ZONE-CHAMBRE-FROIDE\"}" },
+            "url": "{{baseUrl}}/batches/{{batchId}}/steps"
+          }
+        },
+        {
+          "name": "Trigger Batch Recall (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"reason\":\"Rupture chaîne du froid\"}" },
+            "url": "{{baseUrl}}/batches/{{batchId}}/recall"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Telemetry & Analytics",
+      "item": [
+        {
+          "name": "Get Telemetry",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/telemetry?zoneId=ZONE-CHAMBRE-FROIDE"
+          }
+        },
+        {
+          "name": "Get Zone Stats",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/analytics/zone-stats?zoneId=ZONE-CHAMBRE-FROIDE"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tests de Sécurité (401 / 403)",
+      "item": [
+        {
+          "name": "401 Unauthorized (No Token)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/batches"
+          }
+        },
+        {
+          "name": "403 Forbidden (User Calling Admin Recall)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{userToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"reason\":\"Tentative non autorisée\"}" },
+            "url": "{{baseUrl}}/batches/{{batchId}}/recall"
+          }
+        },
+        {
+          "name": "403 Forbidden (User Listing Audit Logs)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "url": "{{baseUrl}}/audit"
+          }
+        }
+      ]
+    }
+  ]
+}
