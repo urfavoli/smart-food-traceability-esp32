@@ -35,7 +35,7 @@ export default function BatchesPage() {
   }
 
   async function handleAddStep(batchId) {
-    const stepName = window.prompt('Nom de l\'étape de traçabilité :');
+    const stepName = window.prompt("Nom de l'étape de traçabilité :");
     if (!stepName) return;
     await api.post(`/batches/${batchId}/steps`, { stepName });
     loadBatches();
@@ -50,44 +50,45 @@ export default function BatchesPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold text-slate-900">Gestion des lots</h1>
-        <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
+        <h1 className="text-sm font-bold tracking-wider">// GESTION DES LOTS</h1>
+        <div className="flex items-center gap-2">
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-2.5 py-1.5 text-xs border border-slate-300 rounded bg-white"
+            className="px-2.5 py-1.5 text-xs"
           >
-            <option value="">Tous les statuts</option>
+            <option value="">TOUS LES STATUTS</option>
             <option value="EN_COURS">EN_COURS</option>
             <option value="CONFORME">CONFORME</option>
             <option value="ANOMALIE">ANOMALIE</option>
             <option value="BLOQUE">BLOQUE</option>
           </select>
           <button
+            type="button"
             onClick={() => setShowCreate(!showCreate)}
-            className="px-3 py-1.5 text-xs font-medium bg-slate-900 text-white rounded hover:bg-slate-800"
+            className="term-btn term-btn-primary font-bold"
           >
-            Nouveau lot
+            {showCreate ? '[ FERMER ]' : '[ + NOUVEAU LOT ]'}
           </button>
         </div>
       </div>
 
       {showCreate && (
-        <form onSubmit={handleCreate} className="bg-white border border-slate-200 rounded p-4 grid grid-cols-1 md:grid-cols-4 gap-3">
+        <form onSubmit={handleCreate} className="term-panel p-4 grid grid-cols-1 md:grid-cols-4 gap-3">
           <input
             placeholder="Code lot (ex: LOT-2026-003)"
             required
             value={form.batchCode}
             onChange={(e) => setForm({ ...form, batchCode: e.target.value })}
-            className="px-2.5 py-1.5 text-xs font-mono border border-slate-300 rounded"
+            className="px-2.5 py-1.5 text-xs"
           />
           <input
             placeholder="Produit"
             required
             value={form.productName}
             onChange={(e) => setForm({ ...form, productName: e.target.value })}
-            className="px-2.5 py-1.5 text-xs border border-slate-300 rounded"
+            className="px-2.5 py-1.5 text-xs"
           />
           <input
             type="number"
@@ -95,55 +96,54 @@ export default function BatchesPage() {
             required
             value={form.quantityKg}
             onChange={(e) => setForm({ ...form, quantityKg: Number(e.target.value) })}
-            className="px-2.5 py-1.5 text-xs font-mono border border-slate-300 rounded"
+            className="px-2.5 py-1.5 text-xs tabular-nums"
           />
-          <button type="submit" className="px-3 py-1.5 text-xs font-medium bg-emerald-700 text-white rounded">
-            Enregistrer
+          <button type="submit" className="term-btn term-btn-ok font-bold">
+            [ ENREGISTRER ]
           </button>
         </form>
       )}
 
-      <div className="bg-white border border-slate-200 rounded overflow-x-auto">
-        <table className="w-full text-left border-collapse text-sm">
+      <div className="term-panel overflow-x-auto">
+        <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="border-b border-slate-200 bg-slate-50 text-xs text-slate-600">
-              <th className="py-2.5 px-4 font-medium">Code Lot</th>
-              <th className="py-2.5 px-4 font-medium">Produit</th>
-              <th className="py-2.5 px-4 font-medium">Quantité</th>
-              <th className="py-2.5 px-4 font-medium">Zone</th>
-              <th className="py-2.5 px-4 font-medium">Statut</th>
-              <th className="py-2.5 px-4 font-medium text-right">Actions</th>
+            <tr className="border-b border-[var(--border)] bg-[var(--bg-subtle)] text-[var(--text-muted)]">
+              <th className="py-2.5 px-3 font-bold">CODE LOT</th>
+              <th className="py-2.5 px-3 font-bold">PRODUIT</th>
+              <th className="py-2.5 px-3 font-bold">QUANTITE</th>
+              <th className="py-2.5 px-3 font-bold">ZONE</th>
+              <th className="py-2.5 px-3 font-bold">STATUT</th>
+              <th className="py-2.5 px-3 font-bold text-right">ACTIONS</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-200">
+          <tbody className="divide-y divide-[var(--border)]">
             {batches.map((b) => (
-              <tr key={b._id} className="hover:bg-slate-50">
-                <td className="py-2.5 px-4 font-mono text-xs font-medium text-slate-900">{b.batchCode}</td>
-                <td className="py-2.5 px-4 text-slate-800">{b.productName}</td>
-                <td className="py-2.5 px-4 font-mono text-xs text-slate-700">{b.quantityKg} kg</td>
-                <td className="py-2.5 px-4 font-mono text-xs text-slate-600">{b.currentZoneId}</td>
-                <td className="py-2.5 px-4">
+              <tr key={b._id} className="hover:bg-[var(--bg-subtle)]">
+                <td className="py-2.5 px-3 font-bold tabular-nums">{b.batchCode}</td>
+                <td className="py-2.5 px-3">{b.productName}</td>
+                <td className="py-2.5 px-3 tabular-nums">{b.quantityKg} kg</td>
+                <td className="py-2.5 px-3 text-[var(--text-muted)]">{b.currentZoneId}</td>
+                <td className="py-2.5 px-3">
                   <StatusBadge status={b.status} />
                 </td>
-                <td className="py-2.5 px-4 text-right space-x-2">
-                  <Link
-                    to={`/batches/${b._id}/passport`}
-                    className="px-2 py-1 text-xs border border-slate-300 rounded hover:bg-slate-100"
-                  >
-                    Fiche qualité
+                <td className="py-2.5 px-3 text-right space-x-2 whitespace-nowrap">
+                  <Link to={`/batches/${b._id}/passport`} className="term-btn">
+                    [ FICHE ]
                   </Link>
                   <button
+                    type="button"
                     onClick={() => handleAddStep(b._id)}
-                    className="px-2 py-1 text-xs border border-slate-300 rounded hover:bg-slate-100"
+                    className="term-btn"
                   >
-                    + Étape
+                    [ + ETAPE ]
                   </button>
                   {user?.role === 'ADMIN' && b.status !== 'BLOQUE' && (
                     <button
+                      type="button"
                       onClick={() => handleRecall(b._id)}
-                      className="px-2 py-1 text-xs bg-red-600 text-white rounded hover:bg-red-700"
+                      className="term-btn term-btn-alert font-bold"
                     >
-                      Déclencher un Rappel de Lot
+                      [ RAPPEL ]
                     </button>
                   )}
                 </td>

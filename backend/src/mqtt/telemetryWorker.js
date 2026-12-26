@@ -34,8 +34,28 @@ async function evaluateBatchThresholds(client, prefix, payload) {
         reason: 'TEMP_EXCEEDED',
       });
       client.publish(cmdTopic, cmdPayload, { qos: 1 });
+      console.log(`[MQTT CMD] Published alert to ${cmdTopic}:`, cmdPayload);
     }
   }
+}
+
+function parseFiniteNumber(value) {
+  if (value === null || value === undefined || typeof value === 'boolean') return null;
+  if (typeof value === 'string' && value.trim() === '') return null;
+  const num = Number(value);
+  return Number.isFinite(num) ? num : null;
+}
+
+function parseTimestamp(timestamp) {
+  if (!timestamp) return new Date();
+  if (typeof timestamp === 'number') {
+    // Handle both Unix seconds and milliseconds safely
+    const ms = timestamp > 1e12 ? timestamp : timestamp * 1000;
+    const d = new Date(ms);
+    return Number.isNaN(d.getTime()) ? new Date() : d;
+  }
+  const d = new Date(timestamp);
+  return Number.isNaN(d.getTime()) ? new Date() : d;
 }
 
 function startTelemetryWorker(client) {
@@ -46,33 +66,51 @@ function startTelemetryWorker(client) {
   const statusTopic = `${prefix}/status`;
 
   client.on('connect', () => {
-    client.subscribe([telemetryTopic, statusTopic], { qos: 1 }, (err) => {
+    client.subscribe([telemetryTopic, statusTopic], { qos: 1 }, (err, granted) => {
       if (err) {
         console.error('[MQTT] Subscribe error:', err.message);
-      } else {
-        console.log(`[MQTT] Subscribed to ${telemetryTopic} and ${statusTopic}`);
+        return;
+      }
+      console.log(`[MQTT] Subscribed to ${telemetryTopic} and ${statusTopic}`, granted);
+      if (Array.isArray(granted)) {
+        const denied = granted.filter((g) => g.qos === 128);
+        if (denied.length > 0) {
+          console.warn(
+            '[MQTT WARN] Subscription rejected by broker ACL (qos=128):',
+            denied.map((d) => d.topic).join(', ')
+          );
+        }
       }
     });
   });
 
   client.on('message', async (topic, messageBuffer) => {
+    const raw = messageBuffer.toString();
+    console.log('[MQTT RX]', topic, raw);
+
     let payload;
     try {
-      payload = JSON.parse(messageBuffer.toString());
-    } catch {
+      payload = JSON.parse(raw);
+    } catch (err) {
+      console.warn('[MQTT DROP] Invalid JSON:', err.message);
       return;
     }
 
     try {
       if (topic === statusTopic) {
         const { deviceId, status } = payload;
-        if (!deviceId || !['online', 'offline'].includes(status)) return;
+        if (!deviceId || !['online', 'offline'].includes(status)) {
+          console.warn('[MQTT DROP] Invalid status payload:', payload);
+          return;
+        }
 
         const device = await Device.findOneAndUpdate(
           { deviceId },
           { status, lastSeen: new Date() },
           { new: true }
         );
+
+        console.log(`[MQTT OK] Device ${deviceId} status -> ${status}`);
 
         if (status === 'offline' && device) {
           await Alert.create({
@@ -86,41 +124,64 @@ function startTelemetryWorker(client) {
       }
 
       if (topic === telemetryTopic) {
-        const { deviceId, zoneId, timestamp, source, temperature, humidity } = payload;
-        if (
-          !deviceId ||
-          !zoneId ||
-          typeof temperature !== 'number' ||
-          typeof humidity !== 'number'
-        ) {
+        const { deviceId, timestamp } = payload;
+        const temperature = parseFiniteNumber(payload.temperature);
+        const humidity = parseFiniteNumber(payload.humidity);
+
+        if (!deviceId || temperature === null || humidity === null) {
+          console.warn('[MQTT DROP] Missing or invalid telemetry fields:', payload);
           return;
         }
 
-        const ts = timestamp ? new Date(timestamp * 1000) : new Date();
+        const fallbackDeviceId = process.env.DEFAULT_DEVICE_ID || null;
+        let targetDevice = await Device.findOne({ deviceId });
+        if (!targetDevice && fallbackDeviceId) {
+          targetDevice = await Device.findOne({ deviceId: fallbackDeviceId });
+        }
+
+        const zoneId =
+          payload.zoneId ||
+          (targetDevice && targetDevice.zoneId) ||
+          process.env.DEFAULT_ZONE_ID ||
+          'ZONE-CHAMBRE-FROIDE';
+        const resolvedSource = payload.source === 'simulated' ? 'simulated' : 'real';
+        const resolvedDeviceIdForStatus = targetDevice ? targetDevice.deviceId : deviceId;
+
+        const ts = parseTimestamp(timestamp);
         const activeBatch = await Batch.findOne({ status: 'EN_COURS', currentZoneId: zoneId }).select('batchCode');
+        const batchCode = activeBatch ? activeBatch.batchCode : (payload.batchId || null);
 
         await Telemetry.create({
           timestamp: ts,
           metadata: {
             deviceId,
             zoneId,
-            batchCode: activeBatch ? activeBatch.batchCode : null,
-            source: source === 'real' ? 'real' : 'simulated',
+            batchCode,
+            source: resolvedSource,
           },
           temperature,
           humidity,
         });
 
         await Device.findOneAndUpdate(
-          { deviceId },
+          { deviceId: resolvedDeviceIdForStatus },
           {
             status: 'online',
             lastSeen: new Date(),
-            lastSource: source === 'real' ? 'real' : 'simulated',
+            lastSource: resolvedSource,
           }
         );
 
-        await evaluateBatchThresholds(client, prefix, payload);
+        console.log(
+          `[MQTT OK] Saved ${deviceId} (${zoneId}) batch=${batchCode || 'none'} T=${temperature}°C H=${humidity}% src=${resolvedSource} ts=${ts.toISOString()}`
+        );
+
+        await evaluateBatchThresholds(client, prefix, {
+          ...payload,
+          zoneId,
+          temperature,
+          humidity,
+        });
       }
     } catch (err) {
       console.error('[MQTT] Worker error:', err.message);
@@ -128,4 +189,4 @@ function startTelemetryWorker(client) {
   });
 }
 
-module.exports = { startTelemetryWorker, evaluateBatchThresholds };
+module.exports = { startTelemetryWorker, evaluateBatchThresholds, parseFiniteNumber };

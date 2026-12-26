@@ -20,6 +20,18 @@ function connectMQTT() {
     console.log('[MQTT] Connected to EMQX Cloud TLS');
   });
 
+  client.on('reconnect', () => {
+    console.log('[MQTT] Reconnecting...');
+  });
+
+  client.on('offline', () => {
+    console.warn('[MQTT] Client offline');
+  });
+
+  client.on('close', () => {
+    console.log('[MQTT] Connection closed');
+  });
+
   client.on('error', (err) => {
     console.error('[MQTT] Connection error:', err.message);
   });

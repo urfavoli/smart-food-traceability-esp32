@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Bell, Cpu, LogOut, Radio } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
+import { useTheme } from '../contexts/ThemeContext';
 
 export default function TopStatusBar() {
   const { user, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const [device, setDevice] = useState(null);
   const [unreadAlerts, setUnreadAlerts] = useState(0);
 
@@ -35,54 +36,56 @@ export default function TopStatusBar() {
   const isReal = device?.lastSource === 'real';
 
   return (
-    <header className="no-print h-14 bg-white border-b border-slate-200 px-6 flex items-center justify-between">
-      <div className="flex items-center gap-4">
-        <div className="flex items-center gap-2 text-xs font-mono">
-          <Cpu className="w-4 h-4 text-slate-500" />
-          <span
-            className={`px-2 py-0.5 border rounded font-medium ${
-              isOnline
-                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                : 'bg-red-50 text-red-800 border-red-200'
-            }`}
-          >
-            {isOnline ? 'EN LIGNE' : 'HORS LIGNE'}
-          </span>
-        </div>
+    <header className="no-print h-12 bg-[var(--bg-surface)] border-b border-[var(--border)] px-5 flex items-center justify-between gap-4 text-xs">
+      <div className="flex items-center gap-3 tabular-nums">
+        <span
+          className="px-2 py-0.5 border font-bold"
+          style={{
+            color: isOnline ? 'var(--ok)' : 'var(--alert)',
+            borderColor: isOnline ? 'var(--ok)' : 'var(--alert)',
+          }}
+        >
+          {isOnline ? '[ OK ]' : '[ OFFLINE ]'}
+        </span>
 
-        <div className="flex items-center gap-2 text-xs font-mono">
-          <Radio className="w-4 h-4 text-slate-500" />
-          <span className="px-2 py-0.5 bg-slate-100 text-slate-700 border border-slate-200 rounded">
-            {isReal ? 'CAPTEUR RÉEL' : 'MODE SIMULÉ'}
-          </span>
-        </div>
+        <span className="px-2 py-0.5 border border-[var(--border)] text-[var(--text-muted)]">
+          {isReal ? '[ REAL ]' : '[ SIM ]'}
+        </span>
+
+        <span
+          className="px-2 py-0.5 border font-bold"
+          style={{
+            color: unreadAlerts > 0 ? 'var(--alert)' : 'var(--text-muted)',
+            borderColor: unreadAlerts > 0 ? 'var(--alert)' : 'var(--border)',
+          }}
+        >
+          ALERTES: {unreadAlerts}
+        </span>
       </div>
 
-      <div className="flex items-center gap-5">
-        <div className="flex items-center gap-1.5 text-xs font-mono text-slate-700">
-          <Bell className="w-4 h-4 text-slate-500" />
-          <span>Alertes actives :</span>
-          <span
-            className={`px-1.5 py-0.5 rounded font-semibold ${
-              unreadAlerts > 0 ? 'bg-red-100 text-red-800' : 'bg-slate-100 text-slate-700'
-            }`}
-          >
-            {unreadAlerts}
-          </span>
-        </div>
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={toggleTheme}
+          className="term-btn font-bold tracking-wide"
+          title="Changer le thème"
+        >
+          {theme === 'dark' ? '[ LIGHT ]' : '[ DARK ]'}
+        </button>
 
         {user && (
-          <div className="flex items-center gap-3 pl-4 border-l border-slate-200">
-            <span className="text-xs text-slate-600">{user.name}</span>
-            <span className="px-2 py-0.5 text-xs font-mono bg-slate-900 text-white rounded">
-              {user.role}
+          <div className="flex items-center gap-2.5 pl-3 border-l border-[var(--border)]">
+            <span className="text-[var(--text-muted)] hidden sm:inline">{user.name}</span>
+            <span className="px-1.5 py-0.5 border border-[var(--border-strong)] text-[10px] font-bold">
+              [{user.role}]
             </span>
             <button
+              type="button"
               onClick={logout}
-              className="p-1.5 text-slate-500 hover:text-slate-900 rounded border border-transparent hover:border-slate-200"
+              className="term-btn"
               title="Déconnexion"
             >
-              <LogOut className="w-4 h-4" />
+              [ QUIT ]
             </button>
           </div>
         )}

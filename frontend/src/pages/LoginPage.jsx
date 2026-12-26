@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useTheme } from '../contexts/ThemeContext';
 
 export default function LoginPage() {
   const { login } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [email, setEmail] = useState('admin@uae.ac.ma');
   const [password, setPassword] = useState('Admin@2026!');
@@ -25,48 +27,64 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
-      <div className="w-full max-w-sm bg-white border border-slate-200 rounded p-6">
-        <h1 className="font-mono text-base font-bold text-slate-900 mb-1">
-          TRAÇABILITÉ ALIMENTAIRE
+    <div className="min-h-screen flex flex-col items-center justify-center bg-[var(--bg-page)] text-[var(--text-primary)] px-4 relative">
+      <div className="absolute top-4 right-4">
+        <button type="button" onClick={toggleTheme} className="term-btn font-bold">
+          {theme === 'dark' ? '[ LIGHT ]' : '[ DARK ]'}
+        </button>
+      </div>
+
+      <div className="w-full max-w-sm term-panel p-6">
+        <div className="text-[11px] text-[var(--text-muted)] mb-1">
+          +-- SUJET 08 :: AUTH --+
+        </div>
+        <h1 className="text-base font-bold tracking-wider">
+          // TRACABILITE ALIMENTAIRE
         </h1>
-        <p className="text-xs text-slate-500 mb-6">
+        <p className="text-xs text-[var(--text-muted)] mt-1 mb-5 pb-3 border-b border-dashed border-[var(--border)]">
           Authentification opérateur / administration qualité
         </p>
 
         {error && (
-          <div className="mb-4 p-2.5 text-xs bg-red-50 text-red-800 border border-red-200 rounded">
-            {error}
+          <div
+            className="mb-4 p-2.5 text-xs border font-bold"
+            style={{ color: 'var(--alert)', borderColor: 'var(--alert)' }}
+          >
+            [ ERR ] {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Email</label>
+            <label className="block text-[11px] text-[var(--text-muted)] mb-1">
+              EMAIL
+            </label>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded focus:outline-none focus:border-slate-900"
+              className="w-full px-3 py-2 text-xs"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Mot de passe</label>
+            <label className="block text-[11px] text-[var(--text-muted)] mb-1">
+              MOT DE PASSE
+            </label>
             <input
               type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded focus:outline-none focus:border-slate-900"
+              className="w-full px-3 py-2 text-xs"
             />
           </div>
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2 text-sm font-medium bg-slate-900 text-white rounded hover:bg-slate-800 disabled:opacity-50"
+            className="term-btn term-btn-primary w-full py-2 font-bold disabled:opacity-50"
           >
-            {loading ? 'Connexion...' : 'Se connecter'}
+            {loading ? '[ CONNEXION... ]' : '[ SE CONNECTER ]'}
           </button>
         </form>
       </div>

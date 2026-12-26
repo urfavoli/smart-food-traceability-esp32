@@ -20,31 +20,44 @@ export default function AlertsPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-lg font-semibold text-slate-900">Journal des alertes</h1>
-      <div className="bg-white border border-slate-200 rounded divide-y divide-slate-200">
+      <div className="border-b border-[var(--border)] pb-3">
+        <h1 className="text-sm font-bold tracking-wider">// JOURNAL DES ALERTES</h1>
+      </div>
+
+      <div className="term-panel divide-y divide-[var(--border)]">
         {alerts.length === 0 && (
-          <div className="p-6 text-sm text-slate-500">Aucune alerte enregistrée.</div>
+          <div className="p-6 text-xs text-[var(--text-muted)]">
+            [ OK ] Aucune alerte enregistrée.
+          </div>
         )}
         {alerts.map((a) => (
           <div key={a._id} className="p-4 flex items-center justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2 text-xs font-mono">
-                <span className="px-2 py-0.5 bg-red-50 text-red-800 border border-red-200 rounded">
-                  {a.type}
+              <div className="flex flex-wrap items-center gap-2 text-[11px] tabular-nums">
+                <span
+                  className="px-1.5 py-0.5 border font-bold"
+                  style={{ color: 'var(--alert)', borderColor: 'var(--alert)' }}
+                >
+                  [ {a.type} ]
                 </span>
-                <span className="text-slate-500">{new Date(a.createdAt).toLocaleString('fr-FR')}</span>
+                <span className="text-[var(--text-muted)]">
+                  {new Date(a.createdAt).toLocaleString('fr-FR')}
+                </span>
               </div>
-              <p className="mt-1 text-sm text-slate-900">{a.message}</p>
+              <p className="mt-1.5 text-xs">{a.message}</p>
             </div>
             {!a.acknowledged ? (
               <button
+                type="button"
                 onClick={() => acknowledge(a._id)}
-                className="px-3 py-1 text-xs border border-slate-300 rounded hover:bg-slate-100"
+                className="term-btn font-bold shrink-0"
               >
-                Acquitter
+                [ ACQUITTER ]
               </button>
             ) : (
-              <span className="text-xs font-mono text-slate-400">Acquittée</span>
+              <span className="text-[11px] text-[var(--text-muted)] shrink-0">
+                [ ACQUITTEE ]
+              </span>
             )}
           </div>
         ))}

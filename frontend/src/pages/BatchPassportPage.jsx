@@ -4,9 +4,11 @@ import { QRCodeSVG } from 'qrcode.react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import api from '../services/api';
 import StatusBadge from '../components/StatusBadge';
+import { useTheme } from '../contexts/ThemeContext';
 
 export default function BatchPassportPage() {
   const { id } = useParams();
+  const { theme } = useTheme();
   const [batch, setBatch] = useState(null);
   const [telemetry, setTelemetry] = useState([]);
 
@@ -26,90 +28,123 @@ export default function BatchPassportPage() {
   }, [id]);
 
   if (!batch) {
-    return <div className="text-sm text-slate-500">Chargement de la fiche qualité...</div>;
+    return <div className="text-xs text-[var(--text-muted)]">[ ... ] Chargement de la fiche qualité...</div>;
   }
 
   const isBlocked = batch.status === 'BLOQUE' || batch.status === 'ANOMALIE';
+  const isDark = theme === 'dark';
+
+  const chartColors = {
+    grid: isDark ? '#2f3237' : '#d4d6d9',
+    axis: isDark ? '#8f939a' : '#5a5d62',
+    line: isDark ? '#e6e6e3' : '#111213',
+    tooltipBg: isDark ? '#161719' : '#ffffff',
+    tooltipBorder: isDark ? '#e6e6e3' : '#111213',
+  };
 
   return (
     <div className="max-w-4xl mx-auto space-y-4">
       <div className="no-print flex justify-end">
         <button
+          type="button"
           onClick={() => window.print()}
-          className="px-3 py-1.5 text-xs font-medium bg-slate-900 text-white rounded hover:bg-slate-800"
+          className="term-btn term-btn-primary font-bold"
         >
-          Imprimer la fiche (PDF)
+          [ IMPRIMER PDF ]
         </button>
       </div>
 
-      <div className="print-container bg-white border border-slate-200 rounded p-6 space-y-6">
-        <div className="flex items-start justify-between border-b border-slate-200 pb-4">
+      <div className="print-container term-panel p-6 space-y-6">
+        <div className="flex items-start justify-between border-b border-[var(--border)] pb-4 gap-4">
           <div>
-            <div className="text-xs font-mono text-slate-500">FICHE QUALITÉ & TRAÇABILITÉ</div>
-            <h1 className="text-xl font-bold text-slate-900 mt-1">{batch.productName}</h1>
-            <div className="mt-2 flex items-center gap-3 text-xs font-mono text-slate-700">
-              <span>Lot : {batch.batchCode}</span>
-              <span>Quantité : {batch.quantityKg} kg</span>
+            <div className="text-[11px] text-[var(--text-muted)]">
+              // FICHE QUALITE &amp; TRACABILITE
+            </div>
+            <h1 className="text-xl font-bold mt-1">{batch.productName}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)] tabular-nums">
+              <span>LOT: {batch.batchCode}</span>
+              <span>QTY: {batch.quantityKg} kg</span>
               <StatusBadge status={batch.status} />
             </div>
           </div>
-          <div className="p-2 border border-slate-200 rounded bg-white">
+          <div className="p-2 border border-[var(--border)] bg-white shrink-0">
             <QRCodeSVG value={window.location.href} size={84} />
           </div>
         </div>
 
         <div
-          className={`p-3 border rounded text-xs font-mono font-semibold ${
-            isBlocked
-              ? 'bg-red-50 text-red-800 border-red-300'
-              : 'bg-emerald-50 text-emerald-800 border-emerald-300'
-          }`}
+          className="p-3 border text-xs font-bold"
+          style={{
+            color: isBlocked ? 'var(--alert)' : 'var(--ok)',
+            borderColor: isBlocked ? 'var(--alert)' : 'var(--ok)',
+          }}
         >
           {isBlocked
-            ? `NON CONFORME — LOT BLOQUÉ / RAPPELÉ${batch.recallReason ? ` (${batch.recallReason})` : ''}`
-            : 'CONFORME — CHAÎNE SANITAIRE RESPECTÉE'}
+            ? `[ ALERTE ] NON CONFORME — LOT BLOQUE / RAPPELE${batch.recallReason ? ` (${batch.recallReason})` : ''}`
+            : '[ OK ] CONFORME — CHAINE SANITAIRE RESPECTEE'}
         </div>
 
         <div>
-          <h2 className="text-sm font-semibold text-slate-900 mb-2">Étapes de traçabilité</h2>
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
-                <th className="py-2 px-3">Étape</th>
-                <th className="py-2 px-3">Zone</th>
-                <th className="py-2 px-3">Responsable</th>
-                <th className="py-2 px-3">Entrée</th>
-                <th className="py-2 px-3">Statut</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200">
-              {batch.steps.map((s, idx) => (
-                <tr key={idx}>
-                  <td className="py-2 px-3 font-medium text-slate-900">{s.stepName}</td>
-                  <td className="py-2 px-3 font-mono text-slate-600">{s.zoneId}</td>
-                  <td className="py-2 px-3 text-slate-700">{s.responsibleName}</td>
-                  <td className="py-2 px-3 font-mono text-slate-600">
-                    {new Date(s.enteredAt).toLocaleString('fr-FR')}
-                  </td>
-                  <td className="py-2 px-3">
-                    <StatusBadge status={s.status} />
-                  </td>
+          <h2 className="text-xs font-bold tracking-wider mb-2">
+            +-- ETAPES DE TRACABILITE --+
+          </h2>
+          <div className="overflow-x-auto border border-[var(--border)]">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-[var(--border)] bg-[var(--bg-subtle)] text-[var(--text-muted)]">
+                  <th className="py-2 px-3">ETAPE</th>
+                  <th className="py-2 px-3">ZONE</th>
+                  <th className="py-2 px-3">RESPONSABLE</th>
+                  <th className="py-2 px-3">ENTREE</th>
+                  <th className="py-2 px-3">STATUT</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)]">
+                {batch.steps.map((s, idx) => (
+                  <tr key={idx}>
+                    <td className="py-2 px-3 font-bold">{s.stepName}</td>
+                    <td className="py-2 px-3 text-[var(--text-muted)]">{s.zoneId}</td>
+                    <td className="py-2 px-3">{s.responsibleName}</td>
+                    <td className="py-2 px-3 text-[var(--text-muted)] tabular-nums">
+                      {new Date(s.enteredAt).toLocaleString('fr-FR')}
+                    </td>
+                    <td className="py-2 px-3">
+                      <StatusBadge status={s.status} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
 
         <div>
-          <h2 className="text-sm font-semibold text-slate-900 mb-2">Historique thermique de la zone</h2>
-          <div className="h-48">
+          <h2 className="text-xs font-bold tracking-wider mb-2">
+            +-- HISTORIQUE THERMIQUE DE LA ZONE --+
+          </h2>
+          <div className="h-48 border border-[var(--border)] p-2">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={telemetry}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="time" tick={{ fontSize: 10 }} />
-                <YAxis tick={{ fontSize: 10 }} />
-                <Tooltip />
-                <Line type="monotone" dataKey="temperature" stroke="#0f172a" strokeWidth={2} dot={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} />
+                <XAxis dataKey="time" tick={{ fontSize: 10, fill: chartColors.axis }} stroke={chartColors.grid} />
+                <YAxis tick={{ fontSize: 10, fill: chartColors.axis }} stroke={chartColors.grid} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: chartColors.tooltipBg,
+                    border: `1px solid ${chartColors.tooltipBorder}`,
+                    borderRadius: 0,
+                    fontSize: '11px',
+                    fontFamily: "Consolas, 'Cascadia Mono', 'Courier New', monospace",
+                  }}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="temperature"
+                  stroke={chartColors.line}
+                  strokeWidth={2}
+                  dot={false}
+                  isAnimationActive={false}
+                />
               </LineChart>
             </ResponsiveContainer>
           </div>

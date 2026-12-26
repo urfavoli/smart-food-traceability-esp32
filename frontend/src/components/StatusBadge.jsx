@@ -1,17 +1,24 @@
-const STATUS_STYLES = {
-  CONFORME: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-  EN_COURS: 'bg-sky-50 text-sky-800 border-sky-200',
-  ANOMALIE: 'bg-amber-50 text-amber-800 border-amber-200',
-  BLOQUE: 'bg-red-50 text-red-800 border-red-200',
-  online: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-  offline: 'bg-red-50 text-red-800 border-red-200',
-};
+const OK_STATES = new Set(['CONFORME', 'online']);
+const ALERT_STATES = new Set(['ANOMALIE', 'BLOQUE', 'offline']);
 
 export default function StatusBadge({ status, label }) {
-  const cls = STATUS_STYLES[status] || 'bg-slate-100 text-slate-700 border-slate-200';
+  const isOk = OK_STATES.has(status);
+  const isAlert = ALERT_STATES.has(status);
+
+  const style = isOk
+    ? { color: 'var(--ok)', borderColor: 'var(--ok)' }
+    : isAlert
+      ? { color: 'var(--alert)', borderColor: 'var(--alert)' }
+      : { color: 'var(--text-primary)', borderColor: 'var(--border)' };
+
+  const text = (label || status || '--').toUpperCase();
+
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 text-xs font-mono font-medium border rounded ${cls}`}>
-      {label || status}
+    <span
+      className="inline-block px-1.5 py-0.5 text-[11px] font-bold border tabular-nums whitespace-nowrap"
+      style={style}
+    >
+      [ {text} ]
     </span>
   );
 }
